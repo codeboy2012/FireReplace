@@ -1,17 +1,28 @@
-APK files are NOT included in this repository, and you should never commit one here.
+APKs are NOT included in this repository, and you should never commit one here.
 
-FireReplace never downloads an APK. It only installs files that are already in this folder, and it
-always shows you the file name before installing anything.
+FireReplace downloads launcher APKs for you from the latest GitHub release of each project:
 
-Recognised file names:
+  firereplace.sh launcher list            show the launchers
+  firereplace.sh launcher pick flauncher  download, install and set up one launcher
+  .\firereplace.ps1 launcher pick plume
 
-  home-on-fire*.apk    Home on Fire  - redirects the Fire TV Home button
-  Projectivy*.apk      Projectivy Launcher - the replacement launcher
+The picker also downloads Home on Fire (the Home button helper) from
+https://github.com/toolicious/home-on-fire/releases
 
-Get them from their own projects:
+Downloaded files are saved in THIS folder, one file per launcher id (for example
+flauncher.apk). You can also put your own APK files here; these names are recognised:
 
-  Home on Fire         https://github.com/toolicious/home-on-fire
-  Projectivy Launcher  https://github.com/spocky/miproja1
+  home-on-fire*.apk    Home on Fire
+  Projectivy*.apk      Projectivy Launcher
 
-Download an APK for the CPU architecture your Fire TV reports on the FireReplace dashboard.
-Many Fire TV devices are armeabi-v7a.
+Nothing is downloaded until you ask for it, and FireReplace always shows the file name
+before installing anything.
+
+If the APKs are in another folder, run:
+
+  firereplace.sh config set apk_dir <folder>
+  .\firereplace.ps1 config set apk_dir <folder>
+
+Many Fire TV devices use the armeabi-v7a CPU type. FireReplace asks the connected TV for
+its CPU type (status shows it as CPU ABI) and picks the matching APK from a release when
+the release has more than one.

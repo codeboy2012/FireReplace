@@ -8,7 +8,31 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-and-test:
+  unix-scripts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check syntax
+        run: bash -n firereplace.sh
+
+      - name: Run script checks
+        run: |
+          ./firereplace.sh version
+          ./firereplace.sh --help > /dev/null
+          ./firereplace.sh launcher list | grep -q projectivy
+          set +e
+          XDG_CONFIG_HOME="$(mktemp -d)" ./firereplace.sh doctor
+          echo "doctor exit code: $?"
+
+  windows-script:
     runs-on: windows-latest
     permissions:
       contents: read
@@ -16,30 +40,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup .NET 8
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
+      - name: Check PowerShell syntax
+        shell: pwsh
+        run: |
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $PWD 'firereplace.ps1'), [ref]$null, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_ }; exit 1 }
 
-      - name: Restore
-        run: dotnet restore FireReplace.sln
-
-      - name: Build
-        run: dotnet build FireReplace.sln --configuration Release --no-restore --nologo
-
-      - name: Test
-        run: dotnet test FireReplace.sln --configuration Release --no-build --nologo
-
-      - name: Publish smoke check
-        run: >
-          dotnet publish src/FireReplace/FireReplace.csproj
-          --configuration Release --runtime win-x64 --self-contained true
-          --output ./artifacts/publish-smoke --nologo
-
-      - name: Upload publish smoke artifact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: FireReplace-publish-smoke
-          path: artifacts/publish-smoke/FireReplace.exe
-          if-no-files-found: error
+      - name: Run script checks
+        shell: pwsh
+        run: |
+          .\firereplace.ps1 version
+          .\firereplace.ps1 -Help > $null
+          $catalog = (.\firereplace.ps1 launcher list) -join "`n"
+          if ($catalog -notmatch 'projectivy') { Write-Error 'launcher list failed'; exit 1 }
+          .\firereplace.ps1 doctor
+          Write-Host "doctor exit code: $LASTEXITCODE"
